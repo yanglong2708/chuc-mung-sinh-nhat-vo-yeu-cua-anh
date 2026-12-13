@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chúc Mừng Sinh Nhật Vợ Yêu — Bộ Tứ Nến Hát Bè</title>
+  <!-- Phông chữ tiếng Việt thanh lịch -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Thư viện pháo giấy -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --room-dark: #07050b;
+      --room-amber: #24150c;
+      --champagne: #fae2b4;
+      --gold: #dca24c;
+      --cake-white: #f9f6f0;
+      --cake-blue: #2563eb;
+      --cake-red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--room-dark);
+      color: #fff8ee;
+      user-select: none;
+    }
+
+    .font-serif-love {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-icing {
+      font-family: 'Pacifico', Georgia, serif;
+    }
+
+    /* Căn phòng tối ấm áp chỉ rọi sáng bởi 4 ngọn lửa nến, bừng sáng khi thổi tắt nến */
+    .room-lighting {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 68% 46% at 50% 42%, rgba(255, 178, 72, 0.25) 0%, rgba(168, 92, 28, 0.11) 46%, rgba(7, 5, 11, 0.96) 80%),
+        linear-gradient(180deg, #060409 0%, #120b09 52%, #07050b 100%);
+      transition: opacity 0.9s ease, filter 0.9s ease;
+    }
+
+    .room-lighting.candles-out {
+      filter: brightness(0.32);
+    }
+
+    /* Đèn sân khấu ấm áp bừng sáng sau khi thổi nến (~17.2s) */
+    .spotlight-bloom {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 46%, rgba(255, 224, 155, 0.42) 0%, rgba(220, 145, 58, 0.22) 38%, rgba(18, 11, 28, 0.94) 78%);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .spotlight-bloom.lit {
+      opacity: 1;
+    }
+
+    /* Sân khấu chính: Zoom & crossfade mượt sang hộp quà */
+    .stage-layer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.95s ease;
+    }
+
+    .cake-stage {
+      z-index: 5;
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .cake-stage.exit-zoom {
+      transform: scale(1.24);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .gift-stage {
+      z-index: 8;
+      opacity: 0;
+      transform: scale(0.86);
+      pointer-events: none;
+    }
+
+    .gift-stage.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    /* Vùng phối cảnh 3D cho vòng xoay ảnh quanh bánh kem */
+    .carousel-arena {
+      position: relative;
+      width: min(96vw, 860px);
+      height: min(68vh, 520px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+    }
+
+    .orbit-card {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: clamp(92px, 21vw, 152px);
+      aspect-ratio: 3 / 4;
+      margin-left: calc(clamp(92px, 21vw, 152px) / -2);
+      margin-top: calc(clamp(92px, 21vw, 152px) * -0.66);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(250, 226, 180, 0.65);
+      background: #140c1f;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.62);
+      will-change: transform, opacity, filter;
+    }
+
+    .orbit-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Khối bánh kem 3D nghiêng nhẹ nằm giữa vòng xoay ảnh */
+    .cake-centerpiece {
+      position: relative;
+      z-index: 20;
+      width: min(92vw, 470px);
+      transform: rotateX(4deg);
+      transform-style: preserve-3d;
+    }
+
+    /* Sọc dọc đặc trưng của 4 cây nến barbershop */
+    .stripe-yellow {
+      background: repeating-linear-gradient(
+        90deg,
+        #facc15 0px,
+        #facc15 8px,
+        #fef9c3 8px,
+        #fef9c3 16px
+      );
+    }
+
+    .stripe-green {
+      background: repeating-linear-gradient(
+        90deg,
+        #16a34a 0px,
+        #16a34a 8px,
+        #dcfce7 8px,
+        #dcfce7 16px
+      );
+    }
+
+    .stripe-blue {
+      background: repeating-linear-gradient(
+        90deg,
+        #2563eb 0px,
+        #2563eb 8px,
+        #dbeafe 8px,
+        #dbeafe 16px
+      );
+    }
+
+    .stripe-red {
+      background: repeating-linear-gradient(
+        90deg,
+        #dc2626 0px,
+        #dc2626 8px,
+        #fee2e2 8px,
+        #fee2e2 16px
+      );
+    }
+
+    /* Ngọn lửa nến rực sáng và tắt kèm khói trắng */
+    .candle-flame {
+      transform-origin: bottom center;
+      animation: flameFlicker 0.22s ease-in-out infinite alternate;
+      transition: opacity 0.22s ease, transform 0.25s ease;
+    }
+
+    @keyframes flameFlicker {
+      0% { transform: scale(0.94, 1.04) rotate(-3deg); }
+      100% { transform: scale(1.06, 0.96) rotate(3deg); }
+    }
+
+    .flame-extinguished .candle-flame {
+      opacity: 0;
+      transform: scale(0.15, 0.05) translateY(8px);
+      animation: none;
+    }
+
+    .smoke-plume {
+      opacity: 0;
+      transform: translateY(6px) scale(0.6);
+      pointer-events: none;
+    }
+
+    .flame-extinguished .smoke-plume {
+      animation: smokeRise 2.1s ease-out forwards;
+    }
+
+    @keyframes smokeRise {
+      0% { opacity: 0; transform: translateY(6px) scale(0.5); }
+      18% { opacity: 0.85; transform: translateY(-6px) scale(0.95); }
+      65% { opacity: 0.45; transform: translateY(-34px) translateX(6px) scale(1.35); }
+      100% { opacity: 0; transform: translateY(-64px) translateX(-5px) scale(1.75); }
+    }
+
+    /* Hộp quà rung lắc và bật tung nắp */
+    .gift-shake {
+      animation: boxRumble 0.18s ease-in-out infinite;
+    }
+
+    @keyframes boxRumble {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      25% { transform: translate3d(-4px, 0, 0) rotate(-3.5deg); }
+      75% { transform: translate3d(4px, 0, 0) rotate(3.5deg); }
+    }
+
+    .gift-lid {
+      transform-origin: left bottom;
+      transition: transform 0.85s cubic-bezier(0.2, 1.38, 0.35, 1), opacity 0.65s ease;
+    }
+
+    .gift-burst .gift-lid {
+      transform: translate3d(52px, -95px, 0) rotate(38deg);
+      opacity: 0;
+    }
+
+    .gift-rays {
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.75s ease 0.12s, transform 0.9s ease 0.12s;
+    }
+
+    .gift-burst .gift-rays {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    .dji-reveal-card {
+      opacity: 0;
+      transform: translateY(28px) scale(0.92);
+      transition: opacity 0.75s ease 0.22s, transform 0.85s cubic-bezier(0.22, 1.25, 0.36, 1) 0.22s;
+    }
+
+    .gift-burst .dji-reveal-card {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbe8b8 0%, #dfa247 58%, #b37422 100%);
+      color: #190e24;
+      box-shadow: 0 8px 24px rgba(223, 162, 71, 0.35);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:active { transform: scale(0.97); }
+
+    .btn-glass {
+      background: rgba(18, 12, 26, 0.72);
+      border: 1px solid rgba(250, 226, 180, 0.32);
+      color: #fff8ee;
+      backdrop-filter: blur(10px);
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn-glass:hover {
+      background: rgba(250, 226, 180, 0.16);
+      border-color: rgba(250, 226, 180, 0.58);
+    }
+  </style>
+</head>
+<body>
+  <!-- Ánh sáng phòng tối rọi từ 4 ngọn nến -->
+  <div id="roomLighting" class="room-lighting" aria-hidden="true"></div>
+  <!-- Đèn sân khấu ấm áp bừng sáng sau khi thổi tắt nến -->
+  <div id="spotlightBloom" class="spotlight-bloom" aria-hidden="true"></div>
+
+  <!-- Màn chào vượt chặn autoplay trên điện thoại khi quét mã QR -->
+  <div
+    id="startOverlay"
+    class="fixed inset-0 z-40 flex items-center justify-center bg-[#07050b]/92 p-4 backdrop-blur-md"
+  >
+    <div class="w-full max-w-sm rounded-3xl border border-[#fae2b4]/35 bg-[#160e21]/90 p-6 text-center shadow-2xl sm:p-8">
+      <p class="text-[11px] font-semibold tracking-[0.2em] text-[#fae2b4] uppercase">
+        Màn Trình Diễn 19 Giây
+      </p>
+      <h1 class="font-serif-love mt-2 text-3xl font-bold leading-tight text-[#fff8ee] sm:text-4xl">
+        Chúc Mừng Sinh Nhật Vợ Yêu
+      </h1>
+      <p class="mt-2.5 text-xs leading-relaxed text-[#e8dac7] sm:text-sm">
+        Bộ tứ 4 cây nến sọc dọc hát bè acapella <em>Happy Birthday</em> giữa vòng xoay ảnh kỷ niệm và một món quà bất ngờ cuối bài.
+      </p>
+      <div class="mt-6 flex flex-col gap-2.5">
+        <button
+          id="startBtn"
+          type="button"
+          class="btn-gold w-full cursor-pointer rounded-full px-6 py-3.5 text-sm font-bold tracking-wide sm:text-base"
+        >
+          Bắt đầu phát
+        </button>
+        <label class="btn-glass inline-flex w-full cursor-pointer items-center justify-center rounded-full px-4 py-2.5 text-xs font-medium text-[#fae2b4]">
+          <span>Chọn ảnh từ máy (anh1..anh6 &amp; dji-pocket-3)</span>
+          <input id="overlayFileInput" type="file" accept="image/*" multiple class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- SÂN KHẤU 1: Bánh kem trắng viền xanh dương chữ đỏ + 4 cây nến sọc dọc hát bè + Vòng xoay ảnh 3D -->
+  <section id="cakeStage" class="stage-layer cake-stage px-2">
+    <div id="carouselArena" class="carousel-arena">
+      <!-- 6 thẻ ảnh xoay vòng 3D quanh bánh kem (sẽ được JS cập nhật tọa độ phối cảnh liên tục) -->
+      <div id="orbitRing" class="pointer-events-none absolute inset-0"></div>
+
+      <!-- Bánh kem 3D nghiêng nhẹ & Bộ tứ 4 cây nến đứng hàng ngang -->
+      <div id="cakeCenterpiece" class="cake-centerpiece">
+        <!-- Hàng ngang 4 cây nến sọc dọc barbershop -->
+        <div
+          id="quartetRow"
+          class="relative z-20 mx-auto -mb-3 flex w-[88%] items-end justify-between px-1 sm:w-[86%]"
+        >
+          <!-- Nến 1: sọc vàng, tóc sáp đỏ, đeo kính tròn, nơ vàng -->
+          <div class="candle-unit relative flex w-[22%] flex-col items-center" data-voice="0">
+            <!-- Khói trắng bay lên khi thổi tắt -->
+            <svg class="smoke-plume absolute -top-11 h-14 w-10" viewBox="0 0 40 60">
+              <path d="M20 56 C10 42, 30 28, 18 8" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+            </svg>
+            <!-- Ngọn lửa -->
+            <div class="candle-flame mb-0.5 h-7 w-4 rounded-full bg-gradient-to-t from-orange-500 via-amber-300 to-white shadow-[0_0_24px_8px_rgba(255,196,61,0.75)]"></div>
+            <!-- Bấc nến -->
+            <div class="h-1.5 w-0.5 bg-zinc-900"></div>
+            <!-- Thân nến sọc vàng -->
+            <div class="candle-body stripe-yellow relative flex h-24 w-full flex-col items-center rounded-t-xl rounded-b-md border border-amber-200/80 shadow-[inset_-5px_0_10px_rgba(0,0,0,0.22),0_6px_12px_rgba(0,0,0,0.45)] sm:h-28">
+              <!-- Tóc sáp đỏ chảy nhẹ -->
+              <svg class="absolute -top-2 left-0 w-full" viewBox="0 0 80 26" preserveAspectRatio="none">
+                <path d="M0 12 C0 3, 12 0, 40 0 C68 0, 80 3, 80 12 L80 17 C72 24, 67 12, 58 15 C49 18, 46 25, 38 16 C30 10, 22 23, 13 15 C6 11, 3 18, 0 15 Z" fill="#dc2626" />
+              </svg>
+              <!-- Lông mày + Mắt + Kính tròn -->
+              <div class="relative mt-6 flex w-full items-center justify-center gap-1">
+                <div class="brow-l absolute -top-2 left-[18%] h-1 w-3 rounded-full bg-[#991b1b] transition-transform duration-100"></div>
+                <div class="brow-r absolute -top-2 right-[18%] h-1 w-3 rounded-full bg-[#991b1b] transition-transform duration-100"></div>
+                <div class="flex h-4 w-4 items-center justify-center rounded-full border-2 border-zinc-900 bg-white">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+                <div class="h-0.5 w-1.5 bg-zinc-900"></div>
+                <div class="flex h-4 w-4 items-center justify-center rounded-full border-2 border-zinc-900 bg-white">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+              </div>
+              <!-- Miệng nhép theo nhịp hát -->
+              <div class="mouth-box mt-2 flex h-5 items-center justify-center">
+                <div class="mouth-cavity h-1.5 w-4 rounded-full bg-[#5b1022] transition-all duration-75"></div>
+              </div>
+              <!-- Nơ vàng -->
+              <svg class="mt-auto mb-2 h-4 w-8 drop-shadow" viewBox="0 0 40 20">
+                <polygon points="20,10 2,2 2,18" fill="#eab308" stroke="#713f12" stroke-width="1" />
+                <polygon points="20,10 38,2 38,18" fill="#eab308" stroke="#713f12" stroke-width="1" />
+                <circle cx="20" cy="10" r="3.5" fill="#fef08a" stroke="#713f12" stroke-width="1" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Nến 2: sọc xanh lá, tóc nâu đậm, ria mép cong, nơ xanh lá -->
+          <div class="candle-unit relative flex w-[22%] flex-col items-center" data-voice="1">
+            <svg class="smoke-plume absolute -top-11 h-14 w-10" viewBox="0 0 40 60">
+              <path d="M20 56 C28 40, 10 26, 22 6" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+            </svg>
+            <div class="candle-flame mb-0.5 h-7 w-4 rounded-full bg-gradient-to-t from-orange-500 via-amber-300 to-white shadow-[0_0_24px_8px_rgba(255,196,61,0.75)]"></div>
+            <div class="h-1.5 w-0.5 bg-zinc-900"></div>
+            <div class="candle-body stripe-green relative flex h-[106px] w-full flex-col items-center rounded-t-xl rounded-b-md border border-emerald-200/80 shadow-[inset_-5px_0_10px_rgba(0,0,0,0.22),0_6px_12px_rgba(0,0,0,0.45)] sm:h-[122px]">
+              <!-- Tóc nâu đậm -->
+              <svg class="absolute -top-2.5 left-0 w-full" viewBox="0 0 80 28" preserveAspectRatio="none">
+                <path d="M0 14 C4 2, 24 0, 42 0 C64 0, 78 4, 80 14 L80 18 C70 22, 62 11, 50 15 C38 19, 24 11, 12 19 C5 21, 2 18, 0 15 Z" fill="#3b2314" />
+              </svg>
+              <!-- Lông mày + Mắt -->
+              <div class="relative mt-7 flex w-full items-center justify-center gap-2.5">
+                <div class="brow-l absolute -top-2.5 left-[20%] h-1 w-3.5 rounded-full bg-[#29170c] transition-transform duration-100"></div>
+                <div class="brow-r absolute -top-2.5 right-[20%] h-1 w-3.5 rounded-full bg-[#29170c] transition-transform duration-100"></div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+              </div>
+              <!-- Ria mép cong + Miệng -->
+              <div class="mouth-box relative mt-2 flex h-6 w-full flex-col items-center justify-center">
+                <svg class="z-10 -mb-1 h-2.5 w-9" viewBox="0 0 44 12">
+                  <path d="M22 4 C16 0, 7 2, 3 9 C8 9, 15 6, 22 7 C29 6, 36 9, 41 9 C37 2, 28 0, 22 4 Z" fill="#3b2314" />
+                </svg>
+                <div class="mouth-cavity h-1.5 w-4 rounded-full bg-[#5b1022] transition-all duration-75"></div>
+              </div>
+              <!-- Nơ xanh lá -->
+              <svg class="mt-auto mb-2 h-4 w-8 drop-shadow" viewBox="0 0 40 20">
+                <polygon points="20,10 2,2 2,18" fill="#15803d" stroke="#052e16" stroke-width="1" />
+                <polygon points="20,10 38,2 38,18" fill="#15803d" stroke="#052e16" stroke-width="1" />
+                <circle cx="20" cy="10" r="3.5" fill="#86efac" stroke="#052e16" stroke-width="1" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Nến 3: sọc xanh dương, tóc nâu nhạt, ria mép vểnh, nơ xanh dương -->
+          <div class="candle-unit relative flex w-[22%] flex-col items-center" data-voice="2">
+            <svg class="smoke-plume absolute -top-11 h-14 w-10" viewBox="0 0 40 60">
+              <path d="M20 56 C12 40, 28 25, 16 7" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+            </svg>
+            <div class="candle-flame mb-0.5 h-7 w-4 rounded-full bg-gradient-to-t from-orange-500 via-amber-300 to-white shadow-[0_0_24px_8px_rgba(255,196,61,0.75)]"></div>
+            <div class="h-1.5 w-0.5 bg-zinc-900"></div>
+            <div class="candle-body stripe-blue relative flex h-[106px] w-full flex-col items-center rounded-t-xl rounded-b-md border border-blue-200/80 shadow-[inset_-5px_0_10px_rgba(0,0,0,0.22),0_6px_12px_rgba(0,0,0,0.45)] sm:h-[122px]">
+              <!-- Tóc nâu nhạt -->
+              <svg class="absolute -top-2.5 left-0 w-full" viewBox="0 0 80 28" preserveAspectRatio="none">
+                <path d="M0 13 C6 1, 28 0, 44 0 C64 0, 76 3, 80 13 L80 17 C69 12, 58 21, 45 14 C33 10, 21 20, 10 14 C5 12, 2 17, 0 15 Z" fill="#9a6338" />
+              </svg>
+              <!-- Lông mày + Mắt -->
+              <div class="relative mt-7 flex w-full items-center justify-center gap-2.5">
+                <div class="brow-l absolute -top-2.5 left-[20%] h-1 w-3.5 rounded-full bg-[#6f4423] transition-transform duration-100"></div>
+                <div class="brow-r absolute -top-2.5 right-[20%] h-1 w-3.5 rounded-full bg-[#6f4423] transition-transform duration-100"></div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+              </div>
+              <!-- Ria mép vểnh hai đầu + Miệng -->
+              <div class="mouth-box relative mt-2 flex h-6 w-full flex-col items-center justify-center">
+                <svg class="z-10 -mb-1 h-3 w-10" viewBox="0 0 48 14">
+                  <path d="M24 7 C17 3, 9 11, 3 4 C2 7, 5 12, 11 11 C16 10, 20 8, 24 9 C28 8, 32 10, 37 11 C43 12, 46 7, 45 4 C39 11, 31 3, 24 7 Z" fill="#9a6338" />
+                </svg>
+                <div class="mouth-cavity h-1.5 w-4 rounded-full bg-[#5b1022] transition-all duration-75"></div>
+              </div>
+              <!-- Nơ xanh dương -->
+              <svg class="mt-auto mb-2 h-4 w-8 drop-shadow" viewBox="0 0 40 20">
+                <polygon points="20,10 2,2 2,18" fill="#1d4ed8" stroke="#172554" stroke-width="1" />
+                <polygon points="20,10 38,2 38,18" fill="#1d4ed8" stroke="#172554" stroke-width="1" />
+                <circle cx="20" cy="10" r="3.5" fill="#93c5fd" stroke="#172554" stroke-width="1" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Nến 4: sọc đỏ, tóc sáp vàng, nơ đỏ -->
+          <div class="candle-unit relative flex w-[22%] flex-col items-center" data-voice="3">
+            <svg class="smoke-plume absolute -top-11 h-14 w-10" viewBox="0 0 40 60">
+              <path d="M20 56 C28 42, 12 28, 24 8" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+            </svg>
+            <div class="candle-flame mb-0.5 h-7 w-4 rounded-full bg-gradient-to-t from-orange-500 via-amber-300 to-white shadow-[0_0_24px_8px_rgba(255,196,61,0.75)]"></div>
+            <div class="h-1.5 w-0.5 bg-zinc-900"></div>
+            <div class="candle-body stripe-red relative flex h-24 w-full flex-col items-center rounded-t-xl rounded-b-md border border-rose-200/80 shadow-[inset_-5px_0_10px_rgba(0,0,0,0.22),0_6px_12px_rgba(0,0,0,0.45)] sm:h-28">
+              <!-- Tóc sáp vàng chảy nhẹ -->
+              <svg class="absolute -top-2 left-0 w-full" viewBox="0 0 80 26" preserveAspectRatio="none">
+                <path d="M0 12 C0 3, 14 0, 40 0 C66 0, 80 3, 80 12 L80 17 C73 11, 64 24, 54 15 C45 10, 36 24, 26 15 C17 11, 9 21, 0 15 Z" fill="#facc15" />
+              </svg>
+              <!-- Lông mày + Mắt -->
+              <div class="relative mt-6 flex w-full items-center justify-center gap-2.5">
+                <div class="brow-l absolute -top-2.5 left-[20%] h-1 w-3 rounded-full bg-[#a16207] transition-transform duration-100"></div>
+                <div class="brow-r absolute -top-2.5 right-[20%] h-1 w-3 rounded-full bg-[#a16207] transition-transform duration-100"></div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+                <div class="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white shadow-inner">
+                  <div class="pupil h-2 w-2 rounded-full bg-zinc-950"></div>
+                </div>
+              </div>
+              <!-- Miệng nhép theo nhịp hát -->
+              <div class="mouth-box mt-2 flex h-5 items-center justify-center">
+                <div class="mouth-cavity h-1.5 w-4 rounded-full bg-[#5b1022] transition-all duration-75"></div>
+              </div>
+              <!-- Nơ đỏ -->
+              <svg class="mt-auto mb-2 h-4 w-8 drop-shadow" viewBox="0 0 40 20">
+                <polygon points="20,10 2,2 2,18" fill="#b91c1c" stroke="#450a0a" stroke-width="1" />
+                <polygon points="20,10 38,2 38,18" fill="#b91c1c" stroke="#450a0a" stroke-width="1" />
+                <circle cx="20" cy="10" r="3.5" fill="#fca5a5" stroke="#450a0a" stroke-width="1" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bánh kem trắng 3D nghiêng nhẹ, viền kem xanh dương và chữ đỏ "Happy Birthday" -->
+        <svg
+          viewBox="0 0 460 148"
+          class="relative z-10 block h-auto w-full drop-shadow-[0_24px_38px_rgba(0,0,0,0.78)]"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="Bánh kem trắng viền kem xanh dương có chữ đỏ Happy Birthday"
+        >
+          <defs>
+            <linearGradient id="cakeSideWhite" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ded8cd" />
+              <stop offset="28%" stop-color="#fcfaf5" />
+              <stop offset="72%" stop-color="#f7f3eb" />
+              <stop offset="100%" stop-color="#cfc7ba" />
+            </linearGradient>
+            <linearGradient id="cakeTopWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fffdf9" />
+              <stop offset="100%" stop-color="#ece6da" />
+            </linearGradient>
+            <linearGradient id="bluePiping" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#60a5fa" />
+              <stop offset="55%" stop-color="#2563eb" />
+              <stop offset="100%" stop-color="#1e40af" />
+            </linearGradient>
+          </defs>
+
+          <!-- Đĩa bánh kem -->
+          <ellipse cx="230" cy="126" rx="222" ry="18" fill="#cbd5e1" opacity="0.28" />
+          <ellipse cx="230" cy="123" rx="216" ry="15" fill="#e2e8f0" />
+
+          <!-- Thân bánh kem trắng -->
+          <path d="M26 32 L26 112 A204 20 0 0 0 434 112 L434 32 Z" fill="url(#cakeSideWhite)" />
+
+          <!-- Mặt trên bánh kem nghiêng nhẹ -->
+          <ellipse cx="230" cy="32" rx="204" ry="22" fill="url(#cakeTopWhite)" stroke="#93c5fd" stroke-width="2" />
+
+          <!-- Viền kem xanh dương bắt sò quanh mép trên -->
+          <g fill="url(#bluePiping)">
+            <circle cx="38" cy="36" r="8.5" /><circle cx="58" cy="40" r="8.5" /><circle cx="80" cy="44" r="8.5" />
+            <circle cx="104" cy="47" r="8.5" /><circle cx="128" cy="49" r="8.5" /><circle cx="154" cy="51" r="8.5" />
+            <circle cx="180" cy="52" r="8.5" /><circle cx="205" cy="53" r="8.5" /><circle cx="230" cy="53" r="8.5" />
+            <circle cx="255" cy="53" r="8.5" /><circle cx="280" cy="52" r="8.5" /><circle cx="306" cy="51" r="8.5" />
+            <circle cx="332" cy="49" r="8.5" /><circle cx="356" cy="47" r="8.5" /><circle cx="380" cy="44" r="8.5" />
+            <circle cx="402" cy="40" r="8.5" /><circle cx="422" cy="36" r="8.5" />
+          </g>
+
+          <!-- Chữ đỏ "Happy Birthday" nổi bật trên mặt trước bánh kem -->
+          <text
+            x="230"
+            y="95"
+            text-anchor="middle"
+            fill="#dc2626"
+            font-family="'Pacifico', Georgia, serif"
+            font-size="31"
+            style="filter: drop-shadow(0 1px 1px rgba(255,255,255,0.85));"
+          >
+            Happy Birthday
+          </text>
+
+          <!-- Viền kem xanh dương chân bánh -->
+          <g fill="url(#bluePiping)">
+            <circle cx="36" cy="113" r="8" /><circle cx="56" cy="117" r="8" /><circle cx="78" cy="121" r="8" />
+            <circle cx="102" cy="124" r="8" /><circle cx="128" cy="126" r="8" /><circle cx="154" cy="128" r="8" />
+            <circle cx="180" cy="129" r="8" /><circle cx="205" cy="130" r="8" /><circle cx="230" cy="130" r="8" />
+            <circle cx="255" cy="130" r="8" /><circle cx="280" cy="129" r="8" /><circle cx="306" cy="128" r="8" />
+            <circle cx="332" cy="126" r="8" /><circle cx="358" cy="124" r="8" /><circle cx="382" cy="121" r="8" />
+            <circle cx="404" cy="117" r="8" /><circle cx="424" cy="113" r="8" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Phụ đề lời hát 4 câu & tiến độ 19 giây -->
+    <div class="relative z-20 mt-2 w-full max-w-md px-3 text-center">
+      <p id="lyricCaption" class="font-serif-love text-xl font-bold tracking-wide text-[#fae2b4] sm:text-2xl">
+        Happy Birthday to you...
+      </p>
+      <p id="lyricSubCaption" class="mt-0.5 text-xs text-[#e6d8c5]">
+        Chúc mừng sinh nhật vợ yêu của anh
+      </p>
+      <div class="mx-auto mt-2.5 h-1 w-56 overflow-hidden rounded-full bg-white/15">
+        <div id="timelineProgress" class="h-full w-0 rounded-full bg-gradient-to-r from-[#facc15] via-[#fae2b4] to-[#dc2626] transition-[width] duration-100"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SÂN KHẤU 2: Hộp quà sang trọng rung lắc, bật tung nắp kèm tia sáng vàng & ảnh DJI Osmo Pocket 3 -->
+  <section id="giftStage" class="stage-layer gift-stage px-4">
+    <div id="giftSceneWrapper" class="relative flex w-full max-w-lg flex-col items-center text-center">
+      <!-- Hộp quà SVG có nắp bật tung & chùm tia sáng vàng -->
+      <div id="giftBoxWrap" class="relative flex w-56 flex-col items-center sm:w-64">
+        <svg viewBox="0 0 260 210" class="h-auto w-full overflow-visible drop-shadow-[0_22px_38px_rgba(0,0,0,0.65)]" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="velvetBox" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9f1239" />
+              <stop offset="55%" stop-color="#6d0e2a" />
+              <stop offset="100%" stop-color="#3f0819" />
+            </linearGradient>
+            <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b47b27" />
+              <stop offset="50%" stop-color="#fef08a" />
+              <stop offset="100%" stop-color="#b47b27" />
+            </linearGradient>
+            <radialGradient id="goldGlow" cx="50%" cy="60%" r="55%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.92" />
+              <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Chùm tia sáng vàng rực rỡ khi nắp hộp bật tung -->
+          <g class="gift-rays">
+            <circle cx="130" cy="96" r="118" fill="url(#goldGlow)" />
+            <polygon points="130,96 42,-28 84,-28" fill="#fef08a" opacity="0.36" />
+            <polygon points="130,96 108,-36 152,-36" fill="#fffbeb" opacity="0.45" />
+            <polygon points="130,96 176,-28 218,-28" fill="#fef08a" opacity="0.36" />
+          </g>
+
+          <!-- Thân hộp quà -->
+          <rect x="46" y="88" width="168" height="106" rx="14" fill="url(#velvetBox)" stroke="#fae2b4" stroke-opacity="0.5" stroke-width="1.8" />
+          <rect x="115" y="88" width="30" height="106" fill="url(#goldRibbon)" />
+
+          <!-- Nắp hộp quà & nơ vàng -->
+          <g class="gift-lid">
+            <rect x="34" y="60" width="192" height="32" rx="10" fill="url(#velvetBox)" stroke="#fae2b4" stroke-opacity="0.7" stroke-width="1.8" />
+            <rect x="115" y="60" width="30" height="32" fill="url(#goldRibbon)" />
+            <path d="M130 60 C112 36, 78 38, 82 54 C85 64, 112 60, 130 60 Z" fill="url(#goldRibbon)" />
+            <path d="M130 60 C148 36, 182 38, 178 54 C175 64, 148 60, 130 60 Z" fill="url(#goldRibbon)" />
+            <circle cx="130" cy="58" r="8" fill="#fef9c3" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Thẻ nổi bật sản phẩm DJI Osmo Pocket 3 sau khi hộp quà nổ tung -->
+      <div class="dji-reveal-card -mt-12 w-full rounded-3xl border border-[#fae2b4]/45 bg-[#160f24]/94 p-4 text-center shadow-[0_28px_68px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-6">
+        <div class="mx-auto w-44 overflow-hidden rounded-2xl border border-[#fae2b4]/40 bg-white p-1.5 shadow-lg sm:w-52">
+          <img
+            id="djiProductImg"
+            src=""
+            alt="DJI Osmo Pocket 3"
+            class="aspect-square w-full rounded-xl object-contain"
+          />
+        </div>
+        <p class="mt-3 text-[11px] font-semibold tracking-[0.2em] text-[#fae2b4] uppercase">
+          Món Quà Sinh Nhật Dành Tặng Vợ
+        </p>
+        <h2 class="font-serif-love mt-1 text-2xl font-bold text-[#fff8ee] sm:text-3xl">
+          DJI Osmo Pocket 3
+        </h2>
+        <p class="mt-2 text-xs leading-relaxed text-[#ece0d0] sm:text-sm">
+          Chúc mừng sinh nhật vợ yêu của anh! Mong món quà nhỏ này sẽ cùng chúng mình ghi lại thật nhiều thước phim ngọt ngào của em, anh và con trên mọi hành trình sắp tới. Yêu em thật nhiều!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Thanh điều khiển nhỏ gọn phía dưới để phát lại từ đầu hoặc chọn ảnh từ máy -->
+  <footer class="fixed inset-x-0 bottom-3 z-30 flex items-center justify-center px-3">
+    <div class="flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#fae2b4]/25 bg-[#0d0816]/80 px-3 py-1.5 backdrop-blur-md">
+      <button
+        id="replayBtn"
+        type="button"
+        class="btn-gold cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold"
+      >
+        Phát lại từ đầu
+      </button>
+      <label class="btn-glass inline-flex cursor-pointer items-center rounded-full px-3.5 py-1.5 text-xs font-medium text-[#fae2b4]">
+        <span>Chọn ảnh từ máy</span>
+        <input id="footerFileInput" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+      <button
+        id="muteBtn"
+        type="button"
+        class="btn-glass cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium"
+      >
+        Âm thanh: Bật
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Tạo khung ảnh nghệ thuật mặc định khi chưa có file anh1.jpg..anh6.jpg
+       */
+      function createFallbackMemoryArt(indexLabel, titleText, subText, colorTop, colorBottom) {
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+            <defs>
+              <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="${colorTop}" />
+                <stop offset="55%" stop-color="#1a1026" />
+                <stop offset="100%" stop-color="${colorBottom}" />
+              </linearGradient>
+            </defs>
+            <rect width="600" height="800" fill="url(#g)" />
+            <circle cx="460" cy="170" r="130" fill="#fae2b4" opacity="0.14" />
+            <rect x="34" y="34" width="532" height="732" rx="28" fill="none" stroke="#fae2b4" stroke-opacity="0.34" stroke-width="2" />
+            <path d="M300 378 C264 338, 206 320, 206 274 C206 240, 246 218, 276 242 C290 252, 296 262, 300 270 C304 262, 310 252, 324 242 C354 218, 394 240, 394 274 C394 320, 336 338, 300 378 Z"
+                  fill="#f472b6" fill-opacity="0.28" stroke="#fae2b4" stroke-width="2.5" />
+            <text x="300" y="455" text-anchor="middle" fill="#fae2b4" font-family="Georgia, serif" font-size="24" letter-spacing="4">${indexLabel}</text>
+            <text x="300" y="505" text-anchor="middle" fill="#fff8ee" font-family="Georgia, serif" font-size="34" font-weight="bold">${titleText}</text>
+            <text x="300" y="548" text-anchor="middle" fill="#e5d6c3" font-family="sans-serif" font-size="19">${subText}</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      /**
+       * Tạo ảnh minh họa DJI Osmo Pocket 3 sắc nét dự phòng khi chưa tải dji-pocket-3.jpg
+       */
+      function createFallbackDjiArt() {
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <defs>
+              <radialGradient id="djiBg" cx="50%" cy="45%" r="58%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#e2e8f0" />
+              </radialGradient>
+              <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#18181b" />
+                <stop offset="45%" stop-color="#3f3f46" />
+                <stop offset="100%" stop-color="#09090b" />
+              </linearGradient>
+            </defs>
+            <rect width="600" height="600" fill="url(#djiBg)" />
+            <rect x="252" y="292" width="96" height="224" rx="22" fill="url(#body)" />
+            <rect x="218" y="228" width="164" height="90" rx="12" fill="#111827" stroke="#eab308" stroke-width="3" />
+            <text x="300" y="280" text-anchor="middle" fill="#fef08a" font-family="sans-serif" font-size="20" font-weight="bold" letter-spacing="2">OSMO POCKET 3</text>
+            <rect x="272" y="162" width="56" height="58" rx="16" fill="url(#body)" />
+            <circle cx="300" cy="136" r="46" fill="#09090b" stroke="#52525b" stroke-width="4" />
+            <circle cx="300" cy="136" r="28" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" />
+            <circle cx="300" cy="136" r="12" fill="#020617" />
+            <circle cx="290" cy="126" r="5" fill="#ffffff" opacity="0.7" />
+            <circle cx="300" cy="378" r="18" fill="#27272a" stroke="#a1a1aa" stroke-width="2" />
+            <circle cx="300" cy="432" r="11" fill="#ea580c" />
+            <text x="300" y="558" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="24" font-weight="bold">DJI Osmo Pocket 3</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      // 6 ảnh kỷ niệm (ưu tiên nạp trực tiếp anh1.jpg..anh6.jpg cùng thư mục GitHub)
+      const memoryItems = [
+        { file: 'anh1.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 01', 'Bên Nhau Dịu Dàng', 'anh1.jpg', '#58244b', '#140c21') },
+        { file: 'anh2.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 02', 'Ánh Đèn Rạng Rỡ', 'anh2.jpg', '#3d1e52', '#120b1f') },
+        { file: 'anh3.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 03', 'Rừng Thông & Hồ Xanh', 'anh3.jpg', '#264152', '#130d21') },
+        { file: 'anh4.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 04', 'Nắm Tay Dưới Nắng', 'anh4.jpg', '#3a4a36', '#130c21') },
+        { file: 'anh5.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 05', 'Căn Bếp Ấm Áp', 'anh5.jpg', '#5e3c28', '#150d22') },
+        { file: 'anh6.jpg', fallback: createFallbackMemoryArt('KỶ NIỆM 06', 'Thiên Thần Nhỏ', 'anh6.jpg', '#542648', '#140b21') }
+      ];
+
+      // Kịch bản 4 câu hát "Happy Birthday to you" hòa âm 4 bè barbershop (tổng ~16s hát + thổi nến & mở quà tới ~19s)
+      // Mỗi nốt có mảng 4 tần số: [Bass (Nến 2), Baritone (Nến 3), Lead (Nến 1), Tenor (Nến 4)]
+      const barbershopScore = [
+        // Câu 1 (0.0s -> 3.8s)
+        { t: 0.0,  d: 0.45, lyric: 'Happy birthday to you,',     sub: 'Câu 1 · Bộ tứ cất tiếng hát bè', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.55 },
+        { t: 0.48, d: 0.25, lyric: 'Happy birthday to you,',     sub: 'Câu 1 · Bộ tứ cất tiếng hát bè', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.45 },
+        { t: 0.78, d: 0.68, lyric: 'Happy birthday to you,',     sub: 'Câu 1 · Bộ tứ cất tiếng hát bè', chord: [146.83, 220.00, 293.66, 349.23], mouth: 0.90 },
+        { t: 1.50, d: 0.68, lyric: 'Happy birthday to you,',     sub: 'Câu 1 · Bộ tứ cất tiếng hát bè', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.72 },
+        { t: 2.22, d: 0.68, lyric: 'Happy birthday to you...',   sub: 'Câu 1 · Hòa âm trưởng ấm áp',     chord: [174.61, 220.00, 349.23, 440.00], mouth: 0.85 },
+        { t: 2.95, d: 0.85, lyric: 'Happy birthday to you...',   sub: 'Câu 1 · Ngân vang ngọt ngào',    chord: [130.81, 196.00, 329.63, 392.00], mouth: 0.95 },
+
+        // Câu 2 (3.95s -> 7.75s)
+        { t: 3.95, d: 0.45, lyric: 'Happy birthday to you,',     sub: 'Câu 2 · Đung đưa theo nhịp 3/4', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.55 },
+        { t: 4.43, d: 0.25, lyric: 'Happy birthday to you,',     sub: 'Câu 2 · Đung đưa theo nhịp 3/4', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.45 },
+        { t: 4.73, d: 0.68, lyric: 'Happy birthday to you,',     sub: 'Câu 2 · Đung đưa theo nhịp 3/4', chord: [146.83, 220.00, 293.66, 349.23], mouth: 0.92 },
+        { t: 5.45, d: 0.68, lyric: 'Happy birthday to you,',     sub: 'Câu 2 · Đung đưa theo nhịp 3/4', chord: [130.81, 196.00, 261.63, 329.63], mouth: 0.75 },
+        { t: 6.18, d: 0.68, lyric: 'Happy birthday to you...',   sub: 'Câu 2 · Bè át 7 barbershop',     chord: [196.00, 246.94, 392.00, 466.16], mouth: 0.88 },
+        { t: 6.90, d: 0.88, lyric: 'Happy birthday to you...',   sub: 'Câu 2 · Chuyển mượt sang câu 3', chord: [174.61, 220.00, 349.23, 440.00], mouth: 0.95 },
+
+        // Câu 3 (7.92s -> 11.95s)
+        { t: 7.92, d: 0.45, lyric: 'Happy birthday, dear wife,', sub: 'Câu 3 · Cao trào gửi vợ yêu',   chord: [130.81, 196.00, 261.63, 392.00], mouth: 0.60 },
+        { t: 8.40, d: 0.25, lyric: 'Happy birthday, dear wife,', sub: 'Câu 3 · Cao trào gửi vợ yêu',   chord: [130.81, 196.00, 261.63, 392.00], mouth: 0.52 },
+        { t: 8.70, d: 0.68, lyric: 'Happy birthday, dear wife,', sub: 'Câu 3 · Quãng tám rực sáng',     chord: [174.61, 261.63, 523.25, 659.25], mouth: 1.00 },
+        { t: 9.42, d: 0.68, lyric: 'Happy birthday, dear wife,', sub: 'Câu 3 · Hòa quyện 4 giọng',      chord: [174.61, 261.63, 440.00, 523.25], mouth: 0.86 },
+        { t: 10.15, d: 0.62, lyric: 'Happy birthday to you,',    sub: 'Câu 3 · Dịu dàng sâu lắng',      chord: [146.83, 220.00, 349.23, 440.00], mouth: 0.80 },
+        { t: 10.80, d: 0.55, lyric: 'Happy birthday to you...',  sub: 'Câu 3 · Ngọt ngào ấm áp',        chord: [130.81, 196.00, 329.63, 392.00], mouth: 0.72 },
+        { t: 11.38, d: 0.65, lyric: 'Happy birthday to you...',  sub: 'Câu 3 · Dẫn vào câu kết',        chord: [116.54, 174.61, 293.66, 349.23], mouth: 0.85 },
+
+        // Câu 4 (12.12s -> 16.0s)
+        { t: 12.12, d: 0.45, lyric: 'Happy birthday to you,',    sub: 'Câu 4 · Hợp âm kết đầy đặn',     chord: [116.54, 233.08, 466.16, 587.33], mouth: 0.65 },
+        { t: 12.60, d: 0.25, lyric: 'Happy birthday to you,',    sub: 'Câu 4 · Hợp âm kết đầy đặn',     chord: [116.54, 233.08, 466.16, 587.33], mouth: 0.55 },
+        { t: 12.90, d: 0.68, lyric: 'Happy birthday to you,',    sub: 'Câu 4 · Hòa âm barbershop',      chord: [174.61, 261.63, 440.00, 523.25], mouth: 0.92 },
+        { t: 13.62, d: 0.68, lyric: 'Happy birthday to you,',    sub: 'Câu 4 · Chờ khoảnh khắc ước',    chord: [174.61, 261.63, 349.23, 440.00], mouth: 0.82 },
+        { t: 14.35, d: 0.68, lyric: 'Happy birthday to you!',    sub: 'Câu 4 · Vút cao kết bài',        chord: [196.00, 246.94, 392.00, 466.16], mouth: 0.96 },
+        { t: 15.08, d: 0.95, lyric: 'Happy birthday to you! ♥',  sub: 'Chuẩn bị thổi tắt 4 ngọn nến...', chord: [174.61, 220.00, 349.23, 523.25], mouth: 1.00 }
+      ];
+
+      const TOTAL_DURATION_SEC = 19.0;
+
+      // DOM refs
+      const startOverlay = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const overlayFileInput = document.getElementById('overlayFileInput');
+      const footerFileInput = document.getElementById('footerFileInput');
+      const replayBtn = document.getElementById('replayBtn');
+      const muteBtn = document.getElementById('muteBtn');
+
+      const roomLighting = document.getElementById('roomLighting');
+      const spotlightBloom = document.getElementById('spotlightBloom');
+      const cakeStage = document.getElementById('cakeStage');
+      const giftStage = document.getElementById('giftStage');
+      const giftBoxWrap = document.getElementById('giftBoxWrap');
+      const orbitRing = document.getElementById('orbitRing');
+      const djiProductImg = document.getElementById('djiProductImg');
+
+      const lyricCaption = document.getElementById('lyricCaption');
+      const lyricSubCaption = document.getElementById('lyricSubCaption');
+      const timelineProgress = document.getElementById('timelineProgress');
+      const candleUnits = Array.from(document.querySelectorAll('.candle-unit'));
+
+      const state = {
+        audioCtx: null,
+        muted: false,
+        running: false,
+        startPerfMs: 0,
+        rafId: null,
+        scheduledTimers: [],
+        orbitCards: [],
+        blownDone: false,
+        giftShownDone: false,
+        giftBurstDone: false
+      };
+
+      /**
+       * Khởi tạo vòng xoay ảnh 3D quanh bánh kem và tự động nạp anh1.jpg..anh6.jpg nếu có sẵn
+       */
+      function initOrbitCarousel() {
+        orbitRing.innerHTML = '';
+        state.orbitCards = memoryItems.map(function (item) {
+          const card = document.createElement('div');
+          card.className = 'orbit-card';
+          const img = document.createElement('img');
+          img.alt = 'Ảnh kỷ niệm ' + item.file;
+          img.src = item.file;
+          img.onerror = function () {
+            if (img.src !== item.fallback) {
+              img.src = item.fallback;
+            }
+          };
+          card.appendChild(img);
+          orbitRing.appendChild(card);
+          return { card: card, img: img, file: item.file };
+        });
+
+        // Ưu tiên nạp ảnh dji-pocket-3.jpg cùng thư mục repo, fallback sang ảnh minh họa sắc nét
+        const defaultDjiArt = createFallbackDjiArt();
+        djiProductImg.src = 'dji-pocket-3.jpg';
+        djiProductImg.onerror = function () {
+          if (djiProductImg.src !== defaultDjiArt) {
+            djiProductImg.src = defaultDjiArt;
+          }
+        };
+      }
+
+      /**
+       * Cập nhật vị trí 3D phối cảnh cho 6 ảnh xoay vòng quanh bánh kem (mờ dần phía sau, nổi bật phía trước)
+       */
+      function renderOrbitAt(elapsedSec) {
+        const count = state.orbitCards.length;
+        if (count === 0) return;
+
+        const vw = window.innerWidth;
+        const radiusX = vw < 520 ? Math.min(vw * 0.42, 175) : Math.min(vw * 0.34, 305);
+        const radiusY = vw < 520 ? 58 : 74;
+        const baseAngle = elapsedSec * 0.42;
+
+        for (let i = 0; i < count; i += 1) {
+          const angle = baseAngle + (i * Math.PI * 2) / count;
+          const x = Math.sin(angle) * radiusX;
+          const depth = Math.cos(angle); // -1 (xa phía sau) -> +1 (gần phía trước)
+          const y = depth * radiusY - 12;
+          const scale = 0.64 + (depth + 1) * 0.21;
+          const opacity = 0.24 + ((depth + 1) / 2) * 0.74;
+          const blurPx = depth < 0 ? Math.abs(depth) * 3.2 : 0;
+          const zIdx = depth > 0.15 ? 24 : 8;
+
+          const el = state.orbitCards[i].card;
+          el.style.zIndex = String(zIdx);
+          el.style.opacity = opacity.toFixed(2);
+          el.style.filter = blurPx > 0.1 ? 'blur(' + blurPx.toFixed(1) + 'px)' : 'none';
+          el.style.transform =
+            'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) scale(' + scale.toFixed(3) + ')';
+        }
+      }
+
+      /**
+       * Tổng hợp 1 hợp âm 4 bè nam trầm–trung–cao (barbershop acapella formant ấm áp) qua Web Audio API
+       */
+      function playBarbershopChord(freqs, durationSec) {
+        if (state.muted) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+          const now = state.audioCtx.currentTime;
+          const master = state.audioCtx.createGain();
+          const filter = state.audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1150, now);
+          filter.Q.setValueAtTime(1.8, now);
+
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.exponentialRampToValueAtTime(0.22, now + 0.045);
+          master.gain.setValueAtTime(0.19, now + Math.max(0.06, durationSec * 0.72));
+          master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.08);
+
+          filter.connect(master);
+          master.connect(state.audioCtx.destination);
+
+          freqs.forEach(function (f, voiceIdx) {
+            const osc = state.audioCtx.createOscillator();
+            const vGain = state.audioCtx.createGain();
+            osc.type = voiceIdx === 0 ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(f, now);
+
+            // Rung giọng (vibrato) nhẹ tự nhiên như hát acapella
+            const vib = state.audioCtx.createOscillator();
+            const vibDepth = state.audioCtx.createGain();
+            vib.frequency.setValueAtTime(4.8 + voiceIdx * 0.35, now);
+            vibDepth.gain.setValueAtTime(f * 0.006, now);
+            vib.connect(vibDepth);
+            vibDepth.connect(osc.frequency);
+
+            vGain.gain.setValueAtTime(voiceIdx === 0 ? 0.28 : 0.16, now);
+            osc.connect(vGain);
+            vGain.connect(filter);
+
+            osc.start(now);
+            vib.start(now);
+            osc.stop(now + durationSec + 0.1);
+            vib.stop(now + durationSec + 0.1);
+          });
+        } catch (err) {
+          console.error('Lỗi phát hòa âm barbershop:', err);
+        }
+      }
+
+      /**
+       * Hiệu ứng âm thanh "phù" thổi tắt cả 4 ngọn lửa cùng lúc ở giây ~16.1
+       */
+      function playBlowWhooshSound() {
+        if (state.muted || !state.audioCtx) return;
+        try {
+          const ctx = state.audioCtx;
+          const dur = 0.65;
+          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i += 1) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+
+          const band = ctx.createBiquadFilter();
+          band.type = 'bandpass';
+          band.frequency.setValueAtTime(680, ctx.currentTime);
+          band.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + dur);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.32, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+
+          src.connect(band);
+          band.connect(gain);
+          gain.connect(ctx.destination);
+          src.start();
+        } catch (err) {
+          console.error('Lỗi hiệu ứng thổi nến:', err);
+        }
+      }
+
+      /**
+       * Cập nhật khẩu hình miệng, lông mày và nhịp lắc lư thân của 4 cây nến theo thời gian
+       */
+      function updateQuartetAnimation(elapsedSec) {
+        let activeMouth = 0.08;
+        let isSinging = elapsedSec < 16.05;
+
+        if (isSinging) {
+          for (let i = 0; i < barbershopScore.length; i += 1) {
+            const ev = barbershopScore[i];
+            if (elapsedSec >= ev.t && elapsedSec <= ev.t + ev.d) {
+              activeMouth = ev.mouth;
+              if (lyricCaption.textContent !== ev.lyric) {
+                lyricCaption.textContent = ev.lyric;
+                lyricSubCaption.textContent = ev.sub;
+              }
+              break;
+            }
+          }
+        }
+
+        candleUnits.forEach(function (unit, idx) {
+          const body = unit.querySelector('.candle-body');
+          const mouth = unit.querySelector('.mouth-cavity');
+          const browL = unit.querySelector('.brow-l');
+          const browR = unit.querySelector('.brow-r');
+          const phase = elapsedSec * 6.2 + idx * 1.15;
+
+          const swayDeg = isSinging ? Math.sin(phase) * 4.6 : 0;
+          const bobPx = isSinging ? Math.abs(Math.cos(phase)) * -5.5 : 0;
+          body.style.transform = 'translateY(' + bobPx.toFixed(1) + 'px) rotate(' + swayDeg.toFixed(1) + 'deg)';
+
+          const openAmt = isSinging ? activeMouth * (0.82 + 0.28 * Math.sin(elapsedSec * 14 + idx)) : 0.08;
+          const mh = Math.max(5, Math.round(openAmt * 18));
+          const mw = Math.round(12 + openAmt * 7);
+          mouth.style.height = mh + 'px';
+          mouth.style.width = mw + 'px';
+
+          const browLift = isSinging ? -Math.round(openAmt * 4) : 0;
+          browL.style.transform = 'translateY(' + browLift + 'px) rotate(' + (swayDeg * 0.7).toFixed(1) + 'deg)';
+          browR.style.transform = 'translateY(' + browLift + 'px) rotate(' + (-swayDeg * 0.7).toFixed(1) + 'deg)';
+        });
+      }
+
+      /**
+       * Bắn pháo giấy vàng–đỏ–xanh rực rỡ khi hộp quà bật tung nắp
+       */
+      function fireGiftConfetti() {
+        if (typeof window.confetti !== 'function') return;
+        const palette = ['#facc15', '#fae2b4', '#dc2626', '#2563eb', '#16a34a', '#ffffff'];
+        window.confetti({
+          particleCount: 115,
+          spread: 88,
+          startVelocity: 40,
+          origin: { x: 0.5, y: 0.55 },
+          colors: palette
+        });
+        setTimeout(function () {
+          window.confetti({ particleCount: 55, angle: 62, spread: 64, origin: { x: 0.1, y: 0.65 }, colors: palette });
+          window.confetti({ particleCount: 55, angle: 118, spread: 64, origin: { x: 0.9, y: 0.65 }, colors: palette });
+        }, 220);
+      }
+
+      /**
+       * Dừng toàn bộ timer & vòng lặp hiện tại
+       */
+      function resetPlaybackTimers() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        while (state.scheduledTimers.length > 0) {
+          clearTimeout(state.scheduledTimers.pop());
+        }
+      }
+
+      /**
+       * Bắt đầu kịch bản 19 giây từ đầu
+       */
+      function startShow() {
+        resetPlaybackTimers();
+        state.running = true;
+        state.blownDone = false;
+        state.giftShownDone = false;
+        state.giftBurstDone = false;
+        state.startPerfMs = performance.now();
+
+        // Reset trạng thái ánh sáng, nến và hộp quà
+        roomLighting.classList.remove('candles-out');
+        spotlightBloom.classList.remove('lit');
+        cakeStage.classList.remove('exit-zoom');
+        giftStage.classList.remove('active');
+        giftBoxWrap.classList.remove('gift-shake', 'gift-burst');
+        candleUnits.forEach(function (u) {
+          u.classList.remove('flame-extinguished');
+        });
+        timelineProgress.style.width = '0%';
+        lyricCaption.textContent = 'Happy Birthday to you,';
+        lyricSubCaption.textContent = 'Câu 1 · Bộ tứ cất tiếng hát bè';
+
+        // Lên lịch phát hòa âm 4 bè barbershop
+        barbershopScore.forEach(function (ev) {
+          const tid = setTimeout(function () {
+            if (state.running) {
+              playBarbershopChord(ev.chord, ev.d);
+            }
+          }, ev.t * 1000);
+          state.scheduledTimers.push(tid);
+        });
+
+        function frame(nowMs) {
+          if (!state.running) return;
+          const elapsed = (nowMs - state.startPerfMs) / 1000;
+          const pct = Math.min(100, (elapsed / TOTAL_DURATION_SEC) * 100);
+          timelineProgress.style.width = pct.toFixed(1) + '%';
+
+          renderOrbitAt(elapsed);
+          updateQuartetAnimation(elapsed);
+
+          // Giây ~16.1: thổi phù tắt cả 4 ngọn lửa cùng lúc kèm khói trắng bay lên
+          if (!state.blownDone && elapsed >= 16.1) {
+            state.blownDone = true;
+            candleUnits.forEach(function (u) {
+              u.classList.add('flame-extinguished');
+            });
+            roomLighting.classList.add('candles-out');
+            lyricCaption.textContent = 'Phù~! Ước một điều thật đẹp nhé vợ yêu';
+            lyricSubCaption.textContent = 'Đèn sân khấu đang bừng sáng...';
+            playBlowWhooshSound();
+          }
+
+          // Giây ~17.2: đèn sân khấu bừng sáng ấm áp, zoom & crossfade sang hộp quà rung lắc
+          if (!state.giftShownDone && elapsed >= 17.2) {
+            state.giftShownDone = true;
+            spotlightBloom.classList.add('lit');
+            cakeStage.classList.add('exit-zoom');
+            giftStage.classList.add('active');
+            giftBoxWrap.classList.add('gift-shake');
+          }
+
+          // Giây ~18.1: hộp quà bật tung nắp kèm chùm tia sáng vàng & pháo giấy lộ DJI Osmo Pocket 3
+          if (!state.giftBurstDone && elapsed >= 18.1) {
+            state.giftBurstDone = true;
+            giftBoxWrap.classList.remove('gift-shake');
+            giftBoxWrap.classList.add('gift-burst');
+            fireGiftConfetti();
+            playBarbershopChord([174.61, 261.63, 349.23, 523.25], 1.25);
+          }
+
+          if (elapsed < 22) {
+            state.rafId = requestAnimationFrame(frame);
+          }
+        }
+
+        state.rafId = requestAnimationFrame(frame);
+      }
+
+      /**
+       * Nạp nhanh các file ảnh thật người dùng chọn từ máy (tự nhận diện dji-pocket-3 và anh1..anh6)
+       */
+      function handleUserSelectedFiles(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const files = Array.from(fileList).filter(function (f) {
+          return f.type && f.type.startsWith('image/');
+        });
+        let slideCursor = 0;
+
+        files.forEach(function (file) {
+          const lower = file.name.toLowerCase();
+          const url = URL.createObjectURL(file);
+          if (lower.includes('dji') || lower.includes('pocket')) {
+            djiProductImg.src = url;
+            return;
+          }
+          const matchedIdx = memoryItems.findIndex(function (m) {
+            return m.file.toLowerCase() === lower;
+          });
+          const targetIdx = matchedIdx >= 0 ? matchedIdx : slideCursor % state.orbitCards.length;
+          if (state.orbitCards[targetIdx]) {
+            state.orbitCards[targetIdx].img.src = url;
+          }
+          slideCursor += 1;
+        });
+      }
+
+      // Gắn sự kiện nút bấm
+      startBtn.addEventListener('click', function () {
+        startOverlay.classList.add('hidden');
+        startShow();
+      });
+
+      replayBtn.addEventListener('click', function () {
+        startOverlay.classList.add('hidden');
+        startShow();
+      });
+
+      muteBtn.addEventListener('click', function () {
+        state.muted = !state.muted;
+        muteBtn.textContent = state.muted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật';
+      });
+
+      overlayFileInput.addEventListener('change', function (e) {
+        handleUserSelectedFiles(e.target.files);
+      });
+
+      footerFileInput.addEventListener('change', function (e) {
+        handleUserSelectedFiles(e.target.files);
+      });
+
+      window.addEventListener('resize', function () {
+        renderOrbitAt(state.running ? (performance.now() - state.startPerfMs) / 1000 : 0);
+      });
+
+      window.onload = function () {
+        initOrbitCarousel();
+        renderOrbitAt(0);
+      };
+    })();
+  </script>
+</body>
+</html>
